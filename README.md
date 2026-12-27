@@ -24,7 +24,15 @@ Model routing supports Google Gemini and NVIDIA Nemotron. See [support configura
 
 Open the service root and select **Start delivery**. The illustrated Mumbai route follows an accelerated 31-second trip. The timeline, ETA and rider marker consume live order snapshots. The route is schematic and ETA represents simulated trip time. Ask a support question during delivery for an update.
 
+Select **Dispatch** to compare three riders, see a pending offer reserve capacity and inspect the latest SSE snapshot. The demo retries checkout with the same key, attempts unauthorized and unpaid acceptance, replays the signed payment and races two requests for the same offer. The panel displays the actual outcomes. Select **Let the first offer expire** before starting to exercise the real 30-second deadline and see a second rider receive the order. Support displays the provider, tool and delay classification returned by the server.
+
 Each run creates an isolated in-memory API instance. The server drives checkout, a signed payment, restaurant updates, dispatch, rider acceptance, movement and delivery. The browser receives a temporary session ID, never the webhook or JWT signing keys. Sessions expire after five minutes. Set DEMO_ENABLED=false to disable the UI and demo endpoints.
+
+## Environment
+
+Use [.env.example](.env.example) as the full evaluation template. Create a private .env file if you do not already have one. Generate JWT_SECRET once with `openssl rand -hex 32`. Keep the public test webhook secret and actor endpoint confined to evaluation. NODE_ENV is conventional metadata. EVAL_ENABLED controls actor creation independently. RADIUS_KM applies to both the demo and the main API.
+
+`npm start` reads .env with host variables taking precedence. On a hosted deployment, enter the settings in the host's environment panel. An example file does not configure the service. Compose uses its named volume for the database, and PORT selects the external port.
 
 ## Docker Compose
 
@@ -99,6 +107,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the queue lifecycle, concurrency guar
 ## Verification
 
 ```sh
+TEST_TIMEOUT_DEMO=1 node test/demo.test.js  # include the real 30-second timeout
 npm test                           # HTTP over paired streams plus disk-backed worker races
 TCP_TEST=1 npm test                # use loopback TCP for API tests
 IN_PROCESS=1 ORDERS=300 npm run simulate

@@ -85,12 +85,13 @@ export function start({
   radius = 5,
   demo = true,
   demoPace = 1000,
+  demoSnapshot,
 } = {}) {
   if (!secret || !Number.isFinite(radius) || radius <= 0 || radius > 100)
     throw Error("Check WEBHOOK_SECRET and RADIUS_KM");
-  const frontend = demo ? demos(start, demoPace) : null;
+  const frontend = demo ? demos(start, demoPace, radius) : null;
   const db = store(file),
-    live = tracking(db);
+    live = tracking(db, demoSnapshot);
   const supportLimit = limiter(20, 60000),
     pingLimit = limiter(30, 10000);
   const worker = setInterval(() => {
@@ -209,6 +210,7 @@ export function start({
   return {
     db,
     server,
+    refresh: live.push,
     close() {
       clearInterval(worker);
       frontend?.close();

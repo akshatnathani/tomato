@@ -4,9 +4,97 @@ const start = el("start"),
   answer = el("answer"),
   route = el("route");
 const questions = document.querySelectorAll(".questions button");
+function enableSupport(enabled) {
+  document
+    .querySelectorAll(".questions button,#ask input,#ask button")
+    .forEach((node) => (node.disabled = !enabled));
+}
+function inspect(order) {
+  const d = order.dispatch;
+  if (!d) return;
+  const c = d.checks;
+  const selected = d.riders.find((r) => r.selected);
+  el("queue").textContent = d.queued
+    ? "In dispatch queue"
+    : order.rider_id
+      ? "Job complete"
+      : "Awaiting READY";
+  el("decision").textContent = selected
+    ? d.offer === "pending"
+      ? selected.label +
+        " has a 30-second offer. One slot is reserved." +
+        (d.timeout && !c.late
+          ? " Waiting for expiry before trying the next rider."
+          : "")
+      : selected.label +
+        " accepted the offer from " +
+        selected.meters +
+        " m away." +
+        (order.status === "DELIVERED" ? " Delivery freed the slot." : "")
+    : "The worker chooses the closest available rider once the kitchen marks the order ready.";
+  el("radius").textContent =
+    "Search radius " + d.radius + " km · Slots include pending offers";
+  el("candidates").replaceChildren(
+    ...d.riders.map((r) => {
+      const row = document.createElement("tr");
+      if (r.selected) row.className = "chosen";
+      for (const value of [
+        r.label,
+        r.meters + " m",
+        r.reserved + r.used + " / " + r.capacity,
+        r.selected
+          ? d.offer
+          : r.expired
+            ? "expired"
+            : r.meters > d.radius * 1000
+              ? "Outside"
+              : "—",
+      ]) {
+        row.insertCell().textContent = value;
+      }
+      return row;
+    }),
+  );
+  function result(id, text, ok) {
+    const node = el(id);
+    node.textContent = text || "Waiting";
+    node.className = text ? (ok ? "pass" : "fail") : "";
+  }
+  result(
+    "checkout",
+    c.uniqueOrders + " order" + (c.uniqueOrders === 1 ? "" : "s"),
+    c.uniqueOrders === 1,
+  );
+  for (const [id, expected] of [
+    ["role", 403],
+    ["unpaid", 409],
+    ["replay", 409],
+  ]) {
+    result(
+      id,
+      c[id] && "HTTP " + c[id] + (c[id] === expected ? " · blocked" : ""),
+      c[id] === expected,
+    );
+  }
+  el("lateRow").hidden = !d.timeout;
+  result(
+    "late",
+    c.late &&
+      "HTTP " + c.late + " · " + (c.late === 409 ? "blocked" : "unexpected"),
+    c.late === 409,
+  );
+  result("payment", order.paid ? "Verified" : null, true);
+  result(
+    "accepts",
+    c.accepts && "HTTP " + c.accepts.join(" / "),
+    c.accepts?.join() === "200,409",
+  );
+  el("event").textContent = JSON.stringify(order, null, 2);
+}
 const steps = ["PLACED", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED"];
 let session, events;
 function render(order) {
+  inspect(order);
   const index = steps.indexOf(order.status);
   el("reference").textContent = "Order #" + order.id.slice(0, 8) + " · Mumbai";
   el("eta").textContent =
@@ -48,6 +136,7 @@ function render(order) {
     events.close();
     state.textContent = "Delivered";
     start.disabled = false;
+    el("timeout").disabled = false;
     start.textContent = "New delivery";
   }
 }
@@ -66,17 +155,21 @@ function failed(message) {
   state.textContent = "Tracking paused";
   state.className = "";
   start.disabled = false;
+  el("timeout").disabled = false;
   start.textContent = "Try again";
   answer.textContent = message;
 }
 start.onclick = async () => {
   start.disabled = true;
+  el("timeout").disabled = true;
   start.textContent = "Starting…";
   session = null;
-  questions.forEach((q) => (q.disabled = true));
+  enableSupport(false);
+  el("source").textContent = "";
+  el("question").value = "";
   answer.textContent = "Connecting to the kitchen…";
   try {
-    session = await post("/demo");
+    session = await post(el("timeout").checked ? "/demo/timeout" : "/demo");
     events = new EventSource("/demo/" + session.key + "/track");
     render(session.order);
     events.onmessage = (e) => {
@@ -88,25 +181,39 @@ start.onclick = async () => {
       failed("Connection lost. Start a new delivery to try again.");
     start.textContent = "Delivery in progress";
     answer.textContent = "Ask for an update based on the latest order data.";
-    questions.forEach((q) => (q.disabled = false));
+    enableSupport(true);
   } catch (e) {
     failed(e.message);
   }
 };
-for (const button of questions)
-  button.onclick = async () => {
-    const current = session;
-    questions.forEach((q) => (q.disabled = true));
-    answer.textContent = "Checking the order…";
-    try {
-      const result = await post("/demo/" + current.key + "/ask", {
-        question: button.textContent,
-        order_id: current.order.id,
-      });
-      if (current === session) answer.textContent = result.answer;
-    } catch (e) {
-      if (current === session) answer.textContent = e.message;
-    } finally {
-      if (session === current) questions.forEach((q) => (q.disabled = false));
-    }
-  };
+async function ask(question) {
+  const current = session;
+  if (!current || !question.trim()) return;
+  enableSupport(false);
+  answer.textContent = "Checking the order…";
+  el("source").textContent = "";
+  try {
+    const result = await post("/demo/" + current.key + "/ask", {
+      question,
+      order_id: current.order.id,
+    });
+    if (current !== session) return;
+    answer.textContent = result.answer;
+    const provider = {
+      gemini: "Google Gemini",
+      nemotron: "NVIDIA Nemotron",
+      local: "Local rules",
+    }[result.provider];
+    el("source").textContent =
+      provider + " · " + result.tool + " · " + result.delay_reason;
+  } catch (e) {
+    if (current === session) answer.textContent = e.message;
+  } finally {
+    if (current === session) enableSupport(true);
+  }
+}
+for (const button of questions) button.onclick = () => ask(button.textContent);
+el("ask").onsubmit = (e) => {
+  e.preventDefault();
+  ask(el("question").value);
+};

@@ -273,3 +273,157 @@ li.current:before {
     height: 64px;
   }
 }
+.links,
+#ask,
+dl div {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.links {
+  font-size: 14px;
+}
+#ask {
+  margin-top: 16px;
+  gap: 8px;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  border: 1px solid #c9d6d2;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+#ask button {
+  white-space: nowrap;
+  border-radius: 12px;
+}
+#source:empty {
+  display: none;
+}
+#source,
+#queue,
+#radius {
+  font-size: 14px;
+  color: #166951;
+  font-weight: 600;
+}
+.ops {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  margin-block: 24px;
+}
+.ops h3 {
+  font-size: 17px;
+}
+dl,
+table {
+  font-size: 14px;
+  margin: 8px 0;
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td,
+dl div {
+  border-bottom: 1px solid #e2eae6;
+  padding: 10px 0;
+  text-align: left;
+}
+td,
+th {
+  padding-inline: 4px;
+}
+th {
+  font-weight: 500;
+  color: #586b67;
+}
+.chosen {
+  background: #e2f5ed;
+  color: #145442;
+  font-weight: 650;
+}
+dl div {
+  justify-content: space-between;
+}
+dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+}
+dd.pass {
+  color: #166951;
+}
+dd.fail {
+  color: #b92920;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f6f8f7;
+  padding: 16px;
+  border-radius: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+@media (max-width: 950px) {
+  .ops {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+@media (max-width: 540px) {
+  .brand {
+    font-size: 19px;
+    gap: 3px;
+  }
+  .brand svg {
+    width: 28px;
+  }
+  .links {
+    gap: 10px;
+    font-size: 13px;
+  }
+  #ask {
+    flex-wrap: wrap;
+  }
+  #ask button {
+    width: 100%;
+  }
+  #queue {
+    text-align: right;
+  }
+  table,
+  dl {
+    font-size: 13px;
+  }
+  .support {
+    padding: 16px;
+  }
+  td,
+  th {
+    padding-inline: 2px;
+  }
+}
+.run {
+  display: grid;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.run label {
+  font-size: 14px;
+  cursor: pointer;
+}
+.run input {
+  width: auto;
+  accent-color: #166951;
+}
+dl div[hidden] {
+  display: none;
+}

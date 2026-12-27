@@ -8,6 +8,7 @@ test("demo serves assets, streams a complete private delivery and answers suppor
     port: null,
     file: ":memory:",
     secret: "test",
+    radius: 1.25,
     demoPace: 30,
   });
   t.after(app.close);
@@ -34,6 +35,33 @@ test("demo serves assets, streams a complete private delivery and answers suppor
     ["PLACED", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED"],
   );
   assert.ok(updates.some((o) => o.rider_location && o.eta_seconds > 0));
+  const pending = updates.find((o) => o.dispatch.offer === "pending").dispatch;
+  assert.equal(pending.radius, 1.25);
+  assert.equal(pending.queued, true);
+  const nearest = pending.riders.find((r) => r.selected);
+  assert.equal(
+    nearest.meters,
+    Math.min(...pending.riders.map((r) => r.meters)),
+  );
+  assert.equal(nearest.reserved, 1);
+  assert.equal(nearest.used, 0);
+  assert.equal(
+    updates
+      .find((o) => o.status === "PICKED_UP")
+      .dispatch.riders.find((r) => r.selected).used,
+    1,
+  );
+  const final = updates.at(-1).dispatch;
+  assert.equal(final.queued, false);
+  assert.ok(final.riders.every((r) => r.used === 0 && r.reserved === 0));
+  assert.deepEqual(final.checks, {
+    uniqueOrders: 1,
+    role: 403,
+    unpaid: 409,
+    replay: 409,
+    accepts: [200, 409],
+  });
+  assert.doesNotMatch(JSON.stringify(updates), /token|secret|api_key|bearer/i);
   const support = await request(path + "/ask", {
     method: "POST",
     body: JSON.stringify({
@@ -44,3 +72,34 @@ test("demo serves assets, streams a complete private delivery and answers suppor
   assert.equal((await support.json()).order.status, "DELIVERED");
   assert.equal(app.db.get("SELECT count(*) n FROM orders").n, 0);
 });
+
+test(
+  "first offer expires and another rider delivers",
+  { skip: !process.env.TEST_TIMEOUT_DEMO },
+  async (t) => {
+    const app = start({
+      port: null,
+      file: ":memory:",
+      secret: "test",
+      demoPace: 30,
+      radius: 0.2,
+    });
+    t.after(app.close);
+    const send = inProcess(app.server);
+    const { key } = await (
+      await send("http://test/demo/timeout", { method: "POST" })
+    ).json();
+    const res = await send("http://test/demo/" + key + "/track", {
+      signal: AbortSignal.timeout(39000),
+    });
+    const frames = (await res.text())
+      .trim()
+      .split("\n\n")
+      .map((f) => JSON.parse(f.slice(6)));
+    const end = frames.at(-1);
+    assert.equal(end.status, "DELIVERED");
+    assert.equal(end.dispatch.checks.late, 409);
+    assert.equal(end.dispatch.riders[1].expired, true);
+    assert.equal(end.dispatch.riders[0].selected, true);
+  },
+);

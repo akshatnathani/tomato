@@ -19,7 +19,10 @@
             /></svg
           >Tomato <span>Live</span>
         </div>
-        <a href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+        <div class="links">
+          <a href="#dispatch">Dispatch</a
+          ><a href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+        </div>
       </nav>
     </header>
     <main>
@@ -27,11 +30,17 @@
         <div>
           <h1>Delivery tracker</h1>
           <p>
-            Follow a simulated order from kitchen to doorstep in about 30
-            seconds.
+            See how the kitchen finds the nearest of three riders, then inspect
+            the dispatch and payment checks.
           </p>
         </div>
-        <button id="start">Start delivery</button>
+        <div class="run">
+          <button id="start">Start delivery</button>
+          <label
+            ><input id="timeout" type="checkbox" /> Let the first offer expire
+            (+30s)</label
+          >
+        </div>
       </section>
       <div class="layout">
         <section class="map" aria-label="Illustrated delivery route">
@@ -224,9 +233,89 @@
           <button disabled>Where is my order?</button
           ><button disabled>Why is it late?</button>
         </div>
+        <form id="ask">
+          <input
+            id="question"
+            aria-label="Ask about this order"
+            placeholder="Ask about your delivery or a delay"
+            maxlength="200"
+            required
+            disabled
+          />
+          <button disabled>Ask support</button>
+        </form>
         <p id="answer" role="status">
           Start a delivery to ask about this order.
         </p>
+        <p id="source"></p>
+      </section>
+      <section id="dispatch" class="support">
+        <div class="row">
+          <h2>Dispatch</h2>
+          <span id="queue">Waiting for an order</span>
+        </div>
+        <p id="decision" role="status">
+          Start a delivery to compare rider distances and watch a slot get
+          reserved.
+        </p>
+        <div class="ops">
+          <div>
+            <h3>Riders at dispatch</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Rider</th>
+                  <th>Distance</th>
+                  <th>Slots used</th>
+                  <th>Offer</th>
+                </tr>
+              </thead>
+              <tbody id="candidates">
+                <tr>
+                  <td colspan="4">Distances are measured from the kitchen.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p id="radius">Pending offers count toward capacity.</p>
+          </div>
+          <div>
+            <h3>API checks</h3>
+            <dl>
+              <div>
+                <dt>Two checkout requests</dt>
+                <dd id="checkout">Waiting</dd>
+              </div>
+              <div>
+                <dt>Customer tries to accept</dt>
+                <dd id="role">Waiting</dd>
+              </div>
+              <div>
+                <dt>Unpaid acceptance</dt>
+                <dd id="unpaid">Waiting</dd>
+              </div>
+              <div>
+                <dt>Signed payment</dt>
+                <dd id="payment">Waiting</dd>
+              </div>
+              <div>
+                <dt>Replayed payment</dt>
+                <dd id="replay">Waiting</dd>
+              </div>
+              <div id="lateRow" hidden>
+                <dt>Late acceptance</dt>
+                <dd id="late">Waiting</dd>
+              </div>
+              <div>
+                <dt>Two rider acceptances</dt>
+                <dd id="accepts">Waiting</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        <details>
+          <summary>Latest tracking event (SSE)</summary>
+          <pre id="event">No events yet.</pre>
+        </details>
       </section>
     </main>
   </body>

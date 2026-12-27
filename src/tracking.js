@@ -1,11 +1,12 @@
 import { snapshot } from "./orders.js";
 
-export function tracking(db) {
+export function tracking(db, enrich) {
   const channels = new Map();
   function push(key) {
     const clients = channels.get(key);
     if (!clients) return;
     const data = snapshot(db, key);
+    if (enrich) data.dispatch = enrich(data);
     for (const res of clients) {
       if (res.writableNeedDrain) {
         res.destroy();
