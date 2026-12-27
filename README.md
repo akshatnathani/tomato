@@ -4,7 +4,34 @@ Tomato Live dispatches paid orders to nearby riders and streams location, order 
 
 [Architecture and failure handling](ARCHITECTURE.md) · [Run with Docker Compose](#docker-compose) · [API walkthrough](#exercise-the-contract) · [Run tests](#verification)
 
-## Implementation checklist
+## Setup
+
+Use Node.js 24 with the built-in SQLite R-tree extension. From the project root, run the following commands for a fresh local evaluation.
+
+```sh
+cp -n .env.example .env
+npm start
+```
+
+Open [the tracker](http://localhost:3000/), [test logins](http://localhost:3000/roles) or [OpenAPI docs](http://localhost:3000/docs). No npm dependencies or AI subscription are required. The template enables isolated evaluation. Set a stable JWT_SECRET before hosting, as described in [Environment](#environment).
+
+## Test logins
+
+The home page works without signing in. Select **Test logins** at `/roles` for a manual walkthrough. Each button signs into a temporary test identity without a password. All four identities share one private scenario. Start with Customer and use the suggested action buttons to switch roles.
+
+| Test account | Actions |
+| --- | --- |
+| Customer | Place the ₹349 sample order and confirm the simulated payment. Cancel while PLACED or switch back later to check progress. |
+| Restaurant | Accept the paid order and mark it ready to enqueue dispatch. |
+| Rider | Accept the offer within 30 seconds, pick up the order, advance five location updates and mark it delivered. |
+| Admin | Inspect dispatch jobs and offers for this session. Cancel before pickup. |
+
+**Sign out** deletes the scenario. It also expires after ten minutes or a process restart. A new browser session starts independently. These demo identities cannot access the main database. For direct API testing use the [actor endpoint](#exercise-the-contract) to obtain bearer tokens. For a main-database admin, run `node --env-file-if-exists=.env scripts/admin.js` privately with the server's persistent JWT_SECRET. Never publish the resulting token.
+
+## Feature status
+
+All seven mandatory features and both optional test tools below are implemented. The AI provider is configurable and tested with mocked responses. The simulator results are local and do not establish deployed throughput.
+
 
 | Brief | Implementation | Where to look |
 | --- | --- | --- |
@@ -24,7 +51,7 @@ Model routing supports Google Gemini and NVIDIA Nemotron. See [support configura
 
 Open the service root and select **Start delivery**. The illustrated Mumbai route follows an accelerated 31-second trip. The timeline, ETA and rider marker consume live order snapshots. The route is schematic and ETA represents simulated trip time. Ask a support question during delivery for an update.
 
-Select **Dispatch** to compare three riders, see a pending offer reserve capacity and inspect the latest SSE snapshot. The demo retries checkout with the same key, attempts unauthorized and unpaid acceptance, replays the signed payment and races two requests for the same offer. The panel displays the actual outcomes. Select **Let the first offer expire** before starting to exercise the real 30-second deadline and see a second rider receive the order. Support displays the provider, tool and delay classification returned by the server.
+Select **Dispatch** to compare three riders, see a pending offer reserve capacity and inspect the latest SSE snapshot. The demo retries checkout with the same key, attempts unauthorized and unpaid acceptance, replays the signed payment and races two requests for the same offer. The panel displays the actual outcomes. Select **Expire first offer** before starting to exercise the real 30-second deadline and see a second rider receive the order. Support displays the provider, tool and delay classification returned by the server.
 
 Each run creates an isolated in-memory API instance. The server drives checkout, a signed payment, restaurant updates, dispatch, rider acceptance, movement and delivery. The browser receives a temporary session ID, never the webhook or JWT signing keys. Sessions expire after five minutes. Set DEMO_ENABLED=false to disable the UI and demo endpoints.
 
@@ -127,4 +154,15 @@ docker run -d --name tomato-live --restart unless-stopped \
   tomato-live
 ```
 
-Set PORT for another listening port, DB_PATH for another database path, and the selected AI provider variables for model routing. Use HTTPS at the ingress. The public test secret and unauthenticated actor factory are for isolated evaluation only. Outside evaluation, disable EVAL_ENABLED, replace the secret and provision identities separately. This project implements the benchmark's actor factory and admin CLI only. It does not include customer registration or a production payment provider.
+Set PORT for another listening port, DB_PATH for another database path, and the selected AI provider variables for model routing. Use HTTPS at the ingress. The public test secret and unauthenticated actor factory are for isolated evaluation only. Outside evaluation, disable EVAL_ENABLED, replace the secret and provision identities separately. Disable DEMO_ENABLED outside the demo deployment. Test identities and the admin CLI serve evaluation workflows. It does not include customer registration or a production payment provider.
+
+## AI usage log
+
+| Area | AI assistance | Verification and limits |
+| --- | --- | --- |
+| Architecture and implementation | OpenAI Codex assisted with the Node.js API, SQLite transactions, spatial queries, dispatch queue, payment verification and SSE tracking. | Integration tests cover state transitions, replay, capacity, concurrent acceptance and stream delivery. |
+| UI and test access | Codex implemented the SVG tracker, automated demo, isolated role walkthrough and reviewer documentation. | HTTP integration tests exercise the demo and test-account flows. A deployed private-window check is still needed. |
+| Tests and deployment | Codex wrote the simulator, worker races, Docker configuration and CI workflow. | Paired-stream simulations omit production network latency. Docker Compose configuration was validated locally. |
+| Runtime support | Gemini or NVIDIA Nemotron can select `track_order` or `explain_delay`. Only the question, routing instructions and tool definitions go to the model. | Authorization and order reads stay on the server. The server ignores generated status text and arguments. Without a working provider it uses local rules and reports `provider: local`. |
+
+No model decides payments, rider assignment, capacity, order state or ETA. Avoid putting personal information or secrets in support questions.

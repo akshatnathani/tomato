@@ -18,3 +18,9 @@ jobs:
           curl -fsS http://127.0.0.1:3000/health
           curl -fsS http://127.0.0.1:3000/ | grep -q 'Delivery tracker'
           ORDERS=300 npm run simulate
+      - name: Check fresh browser access
+        run: |
+          google-chrome --headless --incognito --disable-gpu --virtual-time-budget=2500 --dump-dom http://127.0.0.1:3000/ > "$RUNNER_TEMP/tracker.html"
+          grep -q 'Rider 2' "$RUNNER_TEMP/tracker.html"
+          google-chrome --headless --incognito --disable-gpu --dump-dom http://127.0.0.1:3000/roles > "$RUNNER_TEMP/roles.html"
+          grep -q 'Choose a test account' "$RUNNER_TEMP/roles.html"

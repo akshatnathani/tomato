@@ -15,7 +15,10 @@ export function client(base, secret, request = fetch) {
     const result = await res.json();
     if (expected === "race") return res.status;
     if (expected ? res.status !== expected : !res.ok)
-      throw Error(path + " " + res.status + " " + JSON.stringify(result));
+      throw Object.assign(
+        Error(res.status + " " + (result.error?.message || "Request failed")),
+        { status: res.status },
+      );
     return result;
   }
   const seed = (riders, customers = 1, capacity = 2) =>

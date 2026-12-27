@@ -25,6 +25,25 @@ flowchart LR
 
 The [browser demo](src/demo.js) runs each delivery against an isolated in-memory instance of the same API. Its five-minute sessions have separate keys and data. Demo riders cannot receive evaluation orders.
 
+### Test identities and isolation
+
+The optional [test login page](public/roles.html) lets one reviewer switch roles within a disposable [scenario](src/roles.js). A random session ID in browser session storage authorizes only that scenario. The server generates separate JWT and webhook signing keys for its in-memory API. It keeps all four actor JWTs on the server and forwards a fixed set of actions through the same API handlers used by the evaluator. Switching to Admin never issues a main-service token. Signing out closes the database and invalidates the session. Expiry is ten minutes. DEMO_ENABLED gates both UI modes. EVAL_ENABLED independently gates the main actor factory.
+
+This trades durable test accounts for a clean starting state and no shared passwords. Session state is local to one process. The demo role selector intentionally grants all four test identities to the holder of the temporary session. Production identity provisioning would require separate access controls.
+
+## Data model
+
+| SQLite structure | Identity and relationships | Purpose |
+| --- | --- | --- |
+| actors | UUID primary key. Rider rowid links to geo. | Role, capacity, coordinates and last server receipt time. |
+| geo | R-tree entry keyed by actor rowid. | One bounding box per rider position, updated by a trigger on seen. |
+| orders | UUID primary key. Customer, restaurant and nullable rider reference actors. Unique customer and idempotency key pair. | Status, total in minor units, payment flag, destination, timestamps and normalized checkout parameters. |
+| payments | Provider event ID primary key. Unique order reference. | At most one successful payment per order. |
+| jobs | Order reference as primary key. Indexed due time. | At most one pending dispatch job per order, including retries and offer deadlines. |
+| offers | UUID primary key. References an order and a rider. | Offer history with expiration and state. Partial uniqueness allows at most one pending or accepted offer per order. |
+
+An actor can participate in many orders. One order can have many expired offers and one assigned rider. Active load is derived from orders and live reservations, so releasing a slot requires no separate counter update.
+
 ## Order and payment lifecycle
 
 | Operation | Actor | Guard and effect |
@@ -59,7 +78,7 @@ The worker searches a bounding box around the restaurant, filters stale or full 
 
 For a fresh assigned rider, the ETA uses 180 seconds per kilometre. Before pickup it includes rider-to-restaurant distance, a 120-second handoff and restaurant-to-customer distance. After pickup it uses the remaining direct distance. Delivery yields zero. Traffic, road geometry and additional stops are not modeled.
 
-## Support and operational limits
+## Trade-offs and operational limits
 
 [support.js](src/support.js) exposes two tools, track_order and explain_delay. Authorization runs before routing and again when the selected tool reads the order. Gemini or NVIDIA Nemotron may select a tool but cannot choose the order ID or supply status text. If no key is configured or the provider fails, local rules select the tool. The response includes an operational reason such as AWAITING_RIDER or STALE_LOCATION. These describe observable conditions without attributing an unverified cause.
 

@@ -4,11 +4,14 @@ import { setTimeout as wait } from "node:timers/promises";
 import { client, near } from "../scripts/client.js";
 import { inProcess } from "../scripts/transport.js";
 import { check, id, distance } from "./common.js";
+import { newScenario } from "./roles.js";
 import { limiter } from "./limits.js";
 
 const files = new Map(
   [
     ["/", "text/html", "index.html"],
+    ["/roles", "text/html", "roles.html"],
+    ["/roles.js", "text/javascript", "roles.js"],
     ["/app.js", "text/javascript", "app.js"],
     ["/style.css", "text/css", "style.css"],
   ].map(([path, type, file]) => [
@@ -18,8 +21,8 @@ const files = new Map(
 );
 
 // Link the HTML to this release's script and stylesheet, even behind a cache.
-const page = files.get("/");
-for (const path of ["/style.css", "/app.js"]) {
+
+for (const path of ["/style.css", "/app.js", "/roles.js"]) {
   const asset = files.get(path);
   const hash = createHash("sha256")
     .update(asset.body)
@@ -27,9 +30,10 @@ for (const path of ["/style.css", "/app.js"]) {
     .slice(0, 16);
   const versioned = path.replace(".", "." + hash + ".");
   files.set(versioned, asset);
-  page.body = Buffer.from(
-    page.body.toString().replace('"' + path + '"', '"' + versioned + '"'),
-  );
+  for (const page of [files.get("/"), files.get("/roles")])
+    page.body = Buffer.from(
+      page.body.toString().replace('"' + path + '"', '"' + versioned + '"'),
+    );
 }
 
 // Each demo drives a private instance of the real API. Its tokens and signing
@@ -45,6 +49,15 @@ export function demos(start, pace = 1000, radius = 5) {
   });
   const meters = positions.map((p) => Math.round(1000 * distance(near, p)));
   const sessions = new Map();
+  const scenarios = new Map();
+  let opening = 0;
+  function logout(key) {
+    const s = scenarios.get(key);
+    if (!s) return;
+    scenarios.delete(key);
+    clearTimeout(s.expiry);
+    s.close();
+  }
   const limit = limiter(8, 60000);
   function remove(key) {
     const s = sessions.get(key);
@@ -155,6 +168,43 @@ export function demos(start, pace = 1000, radius = 5) {
     await api.status(order, rider, "DELIVERED");
   }
   async function handle(route, req, res, send) {
+    if (route === "POST /demo/login") {
+      limit(req.socket.remoteAddress);
+      check(scenarios.size + opening < 32, "All test sessions are in use", 429);
+      const key = id();
+      let s;
+      opening++;
+      try {
+        s = await newScenario(start, radius);
+      } finally {
+        opening--;
+      }
+      s.expiry = setTimeout(() => logout(key), 600000);
+      scenarios.set(key, s);
+      res.setHeader("Cache-Control", "no-store");
+      send({ session: key }, 201);
+      return true;
+    }
+    const control = /^POST \/demo\/roles\/([a-z]+)$/.exec(route);
+    if (control) {
+      const key = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1];
+      const s = scenarios.get(key);
+      check(s, "Test session expired. Sign in again.", 401);
+      res.setHeader("Cache-Control", "no-store");
+      check(!s.busy, "Another action is in progress", 409);
+      if (control[1] === "logout") {
+        logout(key);
+        send({ ok: true });
+        return true;
+      }
+      s.busy = true;
+      try {
+        send(await s.act(control[1]));
+      } finally {
+        s.busy = false;
+      }
+      return true;
+    }
     if (route === "GET /demo/preview") {
       res.setHeader("Cache-Control", "no-store");
       send({
@@ -256,6 +306,7 @@ export function demos(start, pace = 1000, radius = 5) {
     handle,
     close() {
       for (const key of sessions.keys()) remove(key);
+      for (const key of scenarios.keys()) logout(key);
     },
   };
 }

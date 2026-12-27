@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Test logins · Tomato Live</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/roles.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="/">Tomato<span>Live</span></a>
+        <div class="links">
+          <a href="/">Tracker</a><a class="docs" href="/docs">API docs ↗</a>
+        </div>
+      </nav>
+    </header>
+    <main class="review">
+      <section class="intro">
+        <div>
+          <h1>Test logins</h1>
+          <p>
+            Start as a customer, then switch roles to complete one delivery.
+          </p>
+        </div>
+        <button id="logout" hidden>Sign out</button>
+      </section>
+      <div class="identities" aria-label="Test accounts">
+        <button data-role="customer">
+          <b>Customer</b><span>Place an order and pay ₹349</span>
+        </button>
+        <button data-role="restaurant">
+          <b>Restaurant</b><span>Accept and prepare the order</span>
+        </button>
+        <button data-role="rider">
+          <b>Rider</b><span>Claim the offer and deliver</span>
+        </button>
+        <button data-role="admin">
+          <b>Admin</b><span>Inspect the queue and offers</span>
+        </button>
+      </div>
+      <p id="notice" role="alert"></p>
+      <section class="console actionPanel">
+        <p id="identity">Private 10-minute demo</p>
+        <h2 id="title">Choose a test account above</h2>
+        <p id="hint">
+          No password or real payment needed. Switching accounts keeps your
+          order. Signing out clears this session.
+        </p>
+        <div id="actions"></div>
+        <dl id="facts"></dl>
+      </section>
+    </main>
+  </body>
+</html>
