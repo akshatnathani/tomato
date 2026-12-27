@@ -1,0 +1,275 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f8f7;
+  color: #172e2b;
+  font:
+    16px/1.5 "Avenir Next",
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #dce4df;
+}
+nav,
+main {
+  width: min(1140px, 92%);
+  margin: auto;
+}
+nav,
+.intro,
+.row,
+.questions,
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+nav {
+  height: 76px;
+}
+.brand {
+  gap: 6px;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -1.3px;
+}
+.brand span {
+  color: #d63126;
+}
+a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+main {
+  padding: 42px 0;
+}
+.intro {
+  margin-bottom: 26px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(32px, 4vw, 44px);
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+  margin-bottom: 7px;
+}
+p {
+  color: #586b67;
+}
+button {
+  font: inherit;
+  font-weight: 650;
+  border: 1px solid #c9d6d2;
+  background: white;
+  color: inherit;
+  padding: 9px 16px;
+  border-radius: 30px;
+  cursor: pointer;
+}
+button:hover:enabled {
+  background: #e9f2ef;
+}
+button:disabled {
+  cursor: default;
+  color: #66736f;
+  background: #f8faf9;
+}
+#start {
+  border: none;
+  background: #d83628;
+  color: white;
+  padding: 15px 28px;
+  white-space: nowrap;
+  border-radius: 13px;
+}
+#start:hover:enabled {
+  background: #b92920;
+}
+#start:disabled {
+  background: #33695a;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 20px;
+}
+.map,
+.panel,
+.support {
+  background: white;
+  border: 1px solid #dce4df;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.map {
+  position: relative;
+  background: #e3ebe6;
+}
+.city {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.city > g text {
+  text-anchor: middle;
+  font-weight: 650;
+  font-size: 16px;
+}
+.tag {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 7px 14px;
+  background: white;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px #172e2b15;
+}
+.tag:before {
+  display: inline-block;
+  content: "";
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: #94a3a0;
+  margin-right: 7px;
+}
+.tag.live:before {
+  background: #16805d;
+}
+.panel,
+.support {
+  padding: 26px 30px;
+}
+.row {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.panel p {
+  font-size: 14px;
+}
+.eta {
+  border-block: 1px solid #e2eae6;
+  padding: 17px 0;
+  margin: 19px 0;
+}
+h2 {
+  font-size: 27px;
+  letter-spacing: -1px;
+  line-height: 1.35;
+}
+ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+li {
+  position: relative;
+  padding-left: 32px;
+  font-weight: 550;
+  color: #647673;
+}
+li + li {
+  margin-top: 16px;
+}
+li:before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  top: 4px;
+  left: 0;
+  border: 2px solid #c8d3ce;
+  border-radius: 50%;
+  background: white;
+}
+li:not(:last-child):after {
+  content: "";
+  position: absolute;
+  width: 2px;
+  height: 24px;
+  left: 7px;
+  top: 20px;
+  background: #dce5df;
+}
+li.done:before,
+li.done:after {
+  background: #207960;
+  border-color: #207960;
+}
+li.current {
+  font-weight: 700;
+  color: #193f35;
+}
+li.current:before {
+  background: #207960;
+  border-color: #207960;
+  box-shadow: 0 0 0 5px #e2f5ed;
+}
+.support {
+  margin-top: 20px;
+}
+.questions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.questions button {
+  font-size: 14px;
+}
+.questions h3 {
+  margin-right: 12px;
+}
+.support p {
+  margin-top: 12px;
+  font-size: 15px;
+}
+@media (max-width: 950px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .map {
+    aspect-ratio: 640/440;
+  }
+  .panel,
+  .support {
+    padding: 20px;
+  }
+  .intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  main {
+    padding: 24px 0;
+  }
+  .questions h3 {
+    width: 100%;
+  }
+  .tag {
+    font-size: 12px;
+    top: 7px;
+    left: 7px;
+    padding: 4px 8px;
+  }
+  nav {
+    height: 64px;
+  }
+}

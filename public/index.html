@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tomato Live · Delivery tracker</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="brand">
+          <svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#ed4233" d="M20 10C-4 0-2 39 20 37C42 39 44 0 20 10" />
+            <path
+              fill="#166951"
+              d="M20 9Q16 1 22 1L22 7L32 5L25 11L31 15L21 13L15 19L16 12L7 11L15 8L12 4Z"
+            /></svg
+          >Tomato <span>Live</span>
+        </div>
+        <a href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <h1>Delivery tracker</h1>
+          <p>
+            Follow a simulated order from kitchen to doorstep in about 30
+            seconds.
+          </p>
+        </div>
+        <button id="start">Start delivery</button>
+      </section>
+      <div class="layout">
+        <section class="map" aria-label="Illustrated delivery route">
+          <svg
+            class="city"
+            viewBox="0 0 640 440"
+            role="img"
+            aria-label="Schematic route from Tomato Kitchen to Home"
+          >
+            <defs>
+              <pattern
+                id="blocks"
+                width="111"
+                height="80"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-18)"
+              >
+                <rect width="111" height="80" fill="#fdfdfb" />
+                <rect
+                  x="3"
+                  y="3"
+                  width="56"
+                  height="74"
+                  rx="5"
+                  fill="#e9e9e2"
+                />
+                <rect
+                  x="64"
+                  y="3"
+                  width="44"
+                  height="33"
+                  rx="5"
+                  fill="#e3e5df"
+                />
+                <rect
+                  x="64"
+                  y="41"
+                  width="44"
+                  height="36"
+                  rx="5"
+                  fill="#ebebe6"
+                />
+                <path d="M14 14H48V30H14ZM14 41H36V65H14Z" fill="#e0e1dc" />
+              </pattern>
+              <path
+                id="streets"
+                d="M-5 225L650 12M40 -10L190 450M360 -10L520 460M-10 400L650 185M-20 25L660 414M-10 140L650 380"
+              />
+              <path
+                id="route"
+                d="M128 316L218 287L202 236L310 201L332 214L455 174L436 115L526 86"
+              />
+            </defs>
+            <rect width="640" height="440" fill="url(#blocks)" />
+            <path
+              d="M-20 64L106 23L143 138L16 178ZM476 330L610 286L658 435L528 465Z"
+              fill="#b4dbb3"
+              stroke="white"
+              stroke-width="7"
+            />
+            <path
+              d="M-10 101L120 61M60 42L96 154M489 365L625 321M538 309L582 445"
+              stroke="#e5f0d4"
+              stroke-width="5"
+            />
+            <path
+              d="M215 -40Q340 80 273 184T328 319T377 500"
+              fill="none"
+              stroke="#f8fcfc"
+              stroke-width="53"
+            />
+            <path
+              d="M215 -40Q340 80 273 184T328 319T377 500"
+              fill="none"
+              stroke="#a9d9ed"
+              stroke-width="44"
+            />
+            <use
+              href="#streets"
+              fill="none"
+              stroke="#d7dcd5"
+              stroke-width="16"
+            />
+            <use href="#streets" fill="none" stroke="white" stroke-width="13" />
+            <g
+              fill="#697669"
+              font-size="14"
+              font-weight="600"
+              text-anchor="middle"
+            >
+              <text x="76" y="116">City Park</text>
+              <text x="559" y="379">Gardens</text>
+              <text transform="translate(163 143) rotate(-18)">
+                Market Road
+              </text>
+              <text transform="translate(405 318) rotate(-18)">Lake Road</text>
+            </g>
+            <use
+              href="#route"
+              fill="none"
+              stroke="white"
+              stroke-width="13"
+              stroke-linejoin="round"
+            />
+            <use
+              href="#route"
+              fill="none"
+              stroke="#e84437"
+              stroke-width="6"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              stroke-dasharray="8 10"
+            />
+            <path
+              id="progress"
+              fill="none"
+              stroke="#e84437"
+              stroke-width="7"
+              stroke-linejoin="round"
+            />
+            <g transform="translate(128 316)">
+              <circle r="22" fill="#eb4234" stroke="white" stroke-width="4" />
+              <path
+                d="M-10 -3L-7 -10H7L10 -3Q8 3 4 0Q0 4 -4 0Q-8 3 -10 -3M-8 2V10H8V2H2V9H-2V2"
+                fill="white"
+              />
+              <rect
+                x="-73"
+                y="30"
+                width="146"
+                height="32"
+                rx="9"
+                fill="white"
+              />
+              <text y="51">Tomato Kitchen</text>
+            </g>
+            <g transform="translate(526 86)">
+              <circle r="22" fill="#183e37" stroke="white" stroke-width="4" />
+              <path d="M-11 0L0 -10L11 0H8V9H2V2H-2V9H-8V0" fill="white" />
+              <rect
+                x="-39"
+                y="-63"
+                width="78"
+                height="32"
+                rx="9"
+                fill="white"
+              />
+              <text y="-42">Home</text>
+            </g>
+            <g id="rider" visibility="hidden">
+              <circle r="26" fill="white" stroke="#1b3935" stroke-width="3" />
+              <g stroke="#1b3935" stroke-width="3" fill="none">
+                <circle cx="-11" cy="7" r="5" />
+                <circle cx="11" cy="7" r="5" />
+                <path d="M-11 7L-5 -4L3 7H-11M-5 -4H7L11 7M7 -4L5 -10H0" />
+              </g>
+              <rect
+                x="-16"
+                y="-12"
+                width="12"
+                height="10"
+                rx="2"
+                fill="#eb4234"
+              />
+            </g>
+          </svg>
+          <div class="tag" id="connection">Route preview</div>
+        </section>
+        <section class="panel">
+          <div class="row">
+            <strong>Tomato Kitchen</strong><span>₹349</span>
+          </div>
+          <p id="reference">Demo order · Mumbai</p>
+          <div class="eta" aria-live="polite">
+            <p>Estimated arrival</p>
+            <h2 id="eta">Awaiting pickup</h2>
+          </div>
+          <ol id="steps">
+            <li>Order placed</li>
+            <li>Preparing your food</li>
+            <li>Ready for pickup</li>
+            <li>Out for delivery</li>
+            <li>Delivered</li>
+          </ol>
+        </section>
+      </div>
+      <section class="support">
+        <div class="questions">
+          <h3>Order support</h3>
+          <button disabled>Where is my order?</button
+          ><button disabled>Why is it late?</button>
+        </div>
+        <p id="answer" role="status">
+          Start a delivery to ask about this order.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

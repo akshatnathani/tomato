@@ -1,0 +1,22 @@
+services:
+  tomato:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      DB_PATH: /data/tomato.db
+      EVAL_ENABLED: "${EVAL_ENABLED:-true}"
+      DEMO_ENABLED: "${DEMO_ENABLED:-true}"
+      JWT_SECRET: "${JWT_SECRET:-}"
+      WEBHOOK_SECRET: "${WEBHOOK_SECRET:-whsec_aiopen_r2_test}"
+      AI_PROVIDER: "${AI_PROVIDER:-}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-}"
+      NVIDIA_API_KEY: "${NVIDIA_API_KEY:-}"
+      NVIDIA_MODEL: "${NVIDIA_MODEL:-}"
+    volumes:
+      - tomato-data:/data
+volumes:
+  tomato-data:

@@ -1,0 +1,6 @@
+.env*
+*.db*
+node_modules/
+data/
+tomato-live.zip
+!.env.example

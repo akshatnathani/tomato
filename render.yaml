@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: tomato-live
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: DB_PATH
+        value: /tmp/tomato.db
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: DEMO_ENABLED
+        value: "true"
