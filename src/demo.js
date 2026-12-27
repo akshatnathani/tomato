@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { client, near } from "../scripts/client.js";
 import { inProcess } from "../scripts/transport.js";
@@ -17,9 +17,33 @@ const files = new Map(
   ]),
 );
 
+// Link the HTML to this release's script and stylesheet, even behind a cache.
+const page = files.get("/");
+for (const path of ["/style.css", "/app.js"]) {
+  const asset = files.get(path);
+  const hash = createHash("sha256")
+    .update(asset.body)
+    .digest("hex")
+    .slice(0, 16);
+  const versioned = path.replace(".", "." + hash + ".");
+  files.set(versioned, asset);
+  page.body = Buffer.from(
+    page.body.toString().replace('"' + path + '"', '"' + versioned + '"'),
+  );
+}
+
 // Each demo drives a private instance of the real API. Its tokens and signing
 // key cannot operate on the persistent evaluation database.
 export function demos(start, pace = 1000, radius = 5) {
+  // Keep the closest candidate inside even a small configured radius.
+  const positions = [1.7, 1, 4.2].map((factor) => {
+    const scale = factor * Math.min(1, radius / 0.85);
+    return {
+      lat: near.lat - 0.003 * scale,
+      lng: near.lng - 0.002 * scale,
+    };
+  });
+  const meters = positions.map((p) => Math.round(1000 * distance(near, p)));
   const sessions = new Map();
   const limit = limiter(8, 60000);
   function remove(key) {
@@ -131,13 +155,27 @@ export function demos(start, pace = 1000, radius = 5) {
     await api.status(order, rider, "DELIVERED");
   }
   async function handle(route, req, res, send) {
+    if (route === "GET /demo/preview") {
+      res.setHeader("Cache-Control", "no-store");
+      send({
+        radius,
+        riders: meters.map((meters, i) => ({
+          label: "Rider " + (i + 1),
+          meters,
+          capacity: 2,
+          used: 0,
+          reserved: 0,
+        })),
+      });
+      return true;
+    }
     const file = files.get(route.slice(4));
     if (route.startsWith("GET ") && file) {
       res.writeHead(200, {
         "Content-Type": file.type + "; charset=utf-8",
         "Content-Security-Policy":
           "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-        "Cache-Control": "no-cache",
+        "Cache-Control": "no-store",
       });
       res.end(file.body);
       return true;
@@ -171,14 +209,6 @@ export function demos(start, pace = 1000, radius = 5) {
           restaurants: [cook],
           riders,
         } = await api.seed(3);
-        // Keep the closest candidate inside even a small configured radius.
-        const positions = [1.7, 1, 4.2].map((factor) => {
-          const scale = factor * Math.min(1, radius / 0.85);
-          return {
-            lat: near.lat - 0.003 * scale,
-            lng: near.lng - 0.002 * scale,
-          };
-        });
         await Promise.all(riders.map((r, i) => api.ping(r, positions[i])));
         const checkout = id();
         const [order, retry] = await Promise.all([
@@ -193,7 +223,7 @@ export function demos(start, pace = 1000, radius = 5) {
           cook,
           riders,
           order,
-          meters: positions.map((p) => Math.round(1000 * distance(near, p))),
+          meters,
         });
         drive(s).catch((e) => {
           if (!s.controller.signal.aborted) {

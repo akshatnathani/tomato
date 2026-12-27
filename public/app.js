@@ -9,16 +9,76 @@ function enableSupport(enabled) {
     .querySelectorAll(".questions button,#ask input,#ask button")
     .forEach((node) => (node.disabled = !enabled));
 }
+function selectTab(id) {
+  for (const button of document.querySelectorAll("[data-tab]")) {
+    const selected = button.dataset.tab === id;
+    button.setAttribute("aria-pressed", String(selected));
+    el(button.dataset.tab).hidden = !selected;
+  }
+}
+for (const button of document.querySelectorAll("[data-tab]"))
+  button.onclick = () => selectTab(button.dataset.tab);
+document.querySelector('a[href="#dispatch"]').onclick = () =>
+  selectTab("riders");
+function showRiders(d) {
+  el("radius").textContent =
+    "Search radius " + d.radius + " km · Slots include pending offers";
+  el("candidates").replaceChildren(
+    ...d.riders
+      .slice()
+      .sort((a, b) => a.meters - b.meters)
+      .map((r) => {
+        const row = document.createElement("tr");
+        if (r.selected) row.className = "chosen";
+        for (const value of [
+          r.label,
+          r.meters + " m",
+          r.reserved + r.used + " / " + r.capacity,
+          r.selected
+            ? d.offer
+            : r.expired
+              ? "expired"
+              : r.meters > d.radius * 1000
+                ? "Outside"
+                : "Available",
+        ]) {
+          row.insertCell().textContent = value;
+        }
+        return row;
+      }),
+  );
+}
+async function preview() {
+  try {
+    const res = await fetch("/demo/preview");
+    if (!res.ok) return;
+    const d = await res.json();
+    if (!session && !start.disabled) showRiders(d);
+  } catch {
+    /* A delivery also supplies the rider list. */
+  }
+}
+preview();
 function inspect(order) {
   const d = order.dispatch;
-  if (!d) return;
+  el("event").textContent = JSON.stringify(order, null, 2);
+  if (!d) {
+    el("queue").textContent = "Unavailable";
+    el("decision").textContent =
+      "The tracking stream did not include dispatch details. Reload after updating the server.";
+    el("candidates").replaceChildren();
+    el("radius").textContent = "";
+    return;
+  }
   const c = d.checks;
   const selected = d.riders.find((r) => r.selected);
   el("queue").textContent = d.queued
     ? "In dispatch queue"
     : order.rider_id
-      ? "Job complete"
-      : "Awaiting READY";
+      ? order.status === "DELIVERED"
+        ? "Complete"
+        : "Assigned"
+      : "Awaiting kitchen";
   el("decision").textContent = selected
     ? d.offer === "pending"
       ? selected.label +
@@ -31,30 +91,9 @@ function inspect(order) {
         selected.meters +
         " m away." +
         (order.status === "DELIVERED" ? " Delivery freed the slot." : "")
-    : "The worker chooses the closest available rider once the kitchen marks the order ready.";
-  el("radius").textContent =
-    "Search radius " + d.radius + " km · Slots include pending offers";
-  el("candidates").replaceChildren(
-    ...d.riders.map((r) => {
-      const row = document.createElement("tr");
-      if (r.selected) row.className = "chosen";
-      for (const value of [
-        r.label,
-        r.meters + " m",
-        r.reserved + r.used + " / " + r.capacity,
-        r.selected
-          ? d.offer
-          : r.expired
-            ? "expired"
-            : r.meters > d.radius * 1000
-              ? "Outside"
-              : "—",
-      ]) {
-        row.insertCell().textContent = value;
-      }
-      return row;
-    }),
-  );
+    : "The nearest available rider gets the first offer when the food is ready.";
+  showRiders(d);
+  el("queue").className = selected ? "active" : "";
   function result(id, text, ok) {
     const node = el(id);
     node.textContent = text || "Waiting";
@@ -89,24 +128,46 @@ function inspect(order) {
     c.accepts && "HTTP " + c.accepts.join(" / "),
     c.accepts?.join() === "200,409",
   );
-  el("event").textContent = JSON.stringify(order, null, 2);
+  el("count").textContent =
+    document.querySelectorAll("#checks dd.pass").length +
+    "/" +
+    (d.timeout ? 7 : 6);
 }
 const steps = ["PLACED", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED"];
 let session, events;
 function render(order) {
-  inspect(order);
   const index = steps.indexOf(order.status);
   el("reference").textContent = "Order #" + order.id.slice(0, 8) + " · Mumbai";
-  el("eta").textContent =
+  const assigned = order.rider_id;
+  const labels = [
+    "Order placed",
+    "Preparing food",
+    assigned ? "Rider assigned" : "Ready for pickup",
+    "Out for delivery",
+    "Delivered",
+  ];
+  el("eta").textContent = labels[index] ?? order.status;
+  el("caption").textContent =
     index === 4
-      ? "Delivered"
-      : order.eta_seconds == null
-        ? "Awaiting pickup"
-        : Math.max(1, Math.ceil(order.eta_seconds / 60)) + " min";
-  document.querySelectorAll("li").forEach((node, i) => {
-    node.className = i === index ? "current" : i < index ? "done" : "";
-    if (i === 2)
-      node.textContent = order.rider_id ? "Rider assigned" : "Ready for pickup";
+      ? "Your order arrived at home."
+      : order.eta_seconds != null
+        ? "Estimated arrival in " +
+          Math.max(1, Math.ceil(order.eta_seconds / 60)) +
+          " min"
+        : [
+            order.paid
+              ? "Payment verified. Waiting for the kitchen."
+              : "Confirming payment…",
+            "The kitchen is preparing your order.",
+            assigned
+              ? "Waiting for a fresh rider location."
+              : "Finding an available rider.",
+            "Waiting for a fresh rider location.",
+          ][index];
+  document.querySelectorAll("#steps li").forEach((node, i) => {
+    node.className =
+      index === 4 || i < index ? "done" : i === index ? "current" : "";
+    node.textContent = labels[i];
   });
   const loc = order.rider_location;
   const fraction =
@@ -137,7 +198,7 @@ function render(order) {
     state.textContent = "Delivered";
     start.disabled = false;
     el("timeout").disabled = false;
-    start.textContent = "New delivery";
+    el("startText").textContent = "New delivery";
   }
 }
 async function post(path, data = {}) {
@@ -153,17 +214,34 @@ async function post(path, data = {}) {
 function failed(message) {
   events?.close();
   state.textContent = "Tracking paused";
-  state.className = "";
+  state.className = "tag";
   start.disabled = false;
   el("timeout").disabled = false;
-  start.textContent = "Try again";
+  el("startText").textContent = "Try again";
   answer.textContent = message;
+  el("queue").textContent = "Paused";
+  el("decision").textContent = message;
 }
 start.onclick = async () => {
   start.disabled = true;
   el("timeout").disabled = true;
-  start.textContent = "Starting…";
+  el("startText").textContent = "Starting…";
   session = null;
+  state.className = "tag";
+  state.textContent = "Connecting…";
+  el("count").textContent = "";
+  el("queue").className = "";
+  el("queue").textContent = "Starting";
+  el("event").textContent = "Connecting to order stream…";
+  el("decision").textContent = "Checking nearby riders…";
+  el("candidates").replaceChildren();
+  el("radius").textContent = "";
+  el("lateRow").hidden = !el("timeout").checked;
+  for (const dd of document.querySelectorAll("#checks dd")) {
+    dd.className = "";
+    dd.textContent = "—";
+  }
+
   enableSupport(false);
   el("source").textContent = "";
   el("question").value = "";
@@ -174,12 +252,14 @@ start.onclick = async () => {
     render(session.order);
     events.onmessage = (e) => {
       state.textContent = "Live tracking";
-      state.className = "live";
-      render(JSON.parse(e.data));
+      state.className = "tag live";
+      const update = JSON.parse(e.data);
+      inspect(update);
+      render(update);
     };
     events.onerror = () =>
       failed("Connection lost. Start a new delivery to try again.");
-    start.textContent = "Delivery in progress";
+    el("startText").textContent = "In progress";
     answer.textContent = "Ask for an update based on the latest order data.";
     enableSupport(true);
   } catch (e) {

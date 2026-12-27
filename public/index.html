@@ -8,20 +8,45 @@
     <script type="module" src="/app.js"></script>
   </head>
   <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+      </symbol>
+      <symbol id="chat" viewBox="0 0 24 24">
+        <path d="M21 12a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4Z" />
+        <path d="M8 10h8m-8 4h5" />
+      </symbol>
+      <symbol id="food" viewBox="0 0 24 24">
+        <path
+          d="M3 10v10h18V10M2 8l2-5h16l2 5a3 3 0 0 1-5 2q-2 3-5 0-3 3-5 0a3 3 0 0 1-5-2ZM9 20v-5h6v5"
+        />
+      </symbol>
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </symbol>
+      <symbol id="bike" viewBox="0 0 24 24">
+        <circle cx="5" cy="17" r="3" />
+        <circle cx="19" cy="17" r="3" />
+        <path d="M5 17l4-9 5 9H5m9 0 4-9H9m10 9-2-13h-3M6 8h5" />
+      </symbol>
+    </svg>
     <header>
       <nav>
         <div class="brand">
-          <svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true">
-            <path fill="#ed4233" d="M20 10C-4 0-2 39 20 37C42 39 44 0 20 10" />
+          <svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#fb422a" d="M20 10C-4 0-2 39 20 37C42 39 44 0 20 10" />
             <path
-              fill="#166951"
+              fill="#137253"
               d="M20 9Q16 1 22 1L22 7L32 5L25 11L31 15L21 13L15 19L16 12L7 11L15 8L12 4Z"
             /></svg
-          >Tomato <span>Live</span>
+          >Tomato<span>Live</span>
         </div>
         <div class="links">
-          <a href="#dispatch">Dispatch</a
-          ><a href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+          <a href="#dispatch">Dispatch</a><a href="#support">Support</a
+          ><a class="docs" href="/docs" target="_blank" rel="noopener"
+            ><svg class="icon"><use href="#book" /></svg>API docs ↗</a
+          >
         </div>
       </nav>
     </header>
@@ -29,238 +54,234 @@
       <section class="intro">
         <div>
           <h1>Delivery tracker</h1>
-          <p>
-            See how the kitchen finds the nearest of three riders, then inspect
-            the dispatch and payment checks.
-          </p>
+          <p>Simulate a delivery from Tomato Kitchen to your door.</p>
         </div>
         <div class="run">
-          <button id="start">Start delivery</button>
-          <label
-            ><input id="timeout" type="checkbox" /> Let the first offer expire
-            (+30s)</label
+          <label title="Wait 30 seconds for reassignment"
+            ><input id="timeout" type="checkbox" /><span class="switch"></span
+            >Expire first offer <small>+30s</small></label
           >
+          <button id="start">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
+              <path d="M3 2Q3 0 5 1l9 6q1.5 1 0 2l-9 6q-2 1-2-1Z" /></svg
+            ><span id="startText">Start delivery</span>
+          </button>
         </div>
       </section>
-      <div class="layout">
-        <section class="map" aria-label="Illustrated delivery route">
+      <section class="hero">
+        <div class="map">
           <svg
             class="city"
-            viewBox="0 0 640 440"
+            viewBox="0 0 760 440"
+            preserveAspectRatio="xMidYMid slice"
             role="img"
-            aria-label="Schematic route from Tomato Kitchen to Home"
+            aria-label="Illustrated route across Mumbai from Tomato Kitchen to home"
           >
             <defs>
               <pattern
-                id="blocks"
-                width="111"
-                height="80"
+                id="district"
+                width="166"
+                height="116"
+                patternTransform="rotate(-22)"
                 patternUnits="userSpaceOnUse"
-                patternTransform="rotate(-18)"
               >
-                <rect width="111" height="80" fill="#fdfdfb" />
-                <rect
-                  x="3"
-                  y="3"
-                  width="56"
-                  height="74"
-                  rx="5"
-                  fill="#e9e9e2"
+                <rect width="166" height="116" fill="#fffefb" />
+                <g fill="#eeece5">
+                  <rect x="4" y="4" width="94" height="54" rx="6" />
+                  <rect x="104" y="4" width="58" height="108" rx="6" />
+                  <rect x="4" y="64" width="44" height="48" rx="6" />
+                  <rect x="54" y="64" width="44" height="48" rx="6" />
+                </g>
+                <path
+                  d="M15 14h30v13H28v21H15ZM52 15h36v31H52ZM114 16h12v32h-12ZM135 15h17v34h-17ZM114 58h36v16h-36ZM114 81h34v20h-34ZM14 74h24v27H14ZM64 76h21v25H64Z"
+                  fill="#e4e2da"
                 />
-                <rect
-                  x="64"
-                  y="3"
-                  width="44"
-                  height="33"
-                  rx="5"
-                  fill="#e3e5df"
+              </pattern>
+              <pattern
+                id="east"
+                width="132"
+                height="92"
+                patternTransform="rotate(18)"
+                patternUnits="userSpaceOnUse"
+              >
+                <rect width="132" height="92" fill="#fffefa" />
+                <g fill="#edece6">
+                  <rect x="3" y="3" width="53" height="86" rx="5" />
+                  <rect x="62" y="3" width="67" height="47" rx="5" />
+                  <rect x="62" y="56" width="67" height="33" rx="5" />
+                </g>
+                <path
+                  fill="#e3e3db"
+                  d="M12 14h33v16H12ZM13 38h32v13H13ZM15 59h29v20H15ZM73 13h44v25H73ZM75 63h38v19H75Z"
                 />
-                <rect
-                  x="64"
-                  y="41"
-                  width="44"
-                  height="36"
-                  rx="5"
-                  fill="#ebebe6"
-                />
-                <path d="M14 14H48V30H14ZM14 41H36V65H14Z" fill="#e0e1dc" />
               </pattern>
               <path
-                id="streets"
-                d="M-5 225L650 12M40 -10L190 450M360 -10L520 460M-10 400L650 185M-20 25L660 414M-10 140L650 380"
+                id="water"
+                d="M460 -55C336 37 471 104 377 188S284 273 349 335 362 457 257 487"
               />
               <path
                 id="route"
-                d="M128 316L218 287L202 236L310 201L332 214L455 174L436 115L526 86"
+                d="M173 300L255 267Q263 264 260 256L243 213Q240 205 248 202L315 175Q322 172 329 176L409 205Q414 207 421 205L516 167Q522 164 520 157L511 132Q508 125 516 122L594 91"
               />
+              <path
+                id="roads"
+                d="M-40 198L420 12M95 -10L290 470M-10 434L306 306 382 275 490 234M-25 258L182 174Q204 165 210 182L306 419M-20 25L127 389M377 -30L454 154 799 267M448 465L638 -44M591 450L750 41M162 406L546 268Q563 261 579 268L805 341M380 23L785 155M-20 378L173 300M594 91L770 21M174 300L268 455"
+              />
+              <g id="tree">
+                <circle r="7" cy="2" fill="#94c69e" />
+                <circle r="6" fill="#a2d4a7" />
+              </g>
             </defs>
-            <rect width="640" height="440" fill="url(#blocks)" />
+            <rect width="760" height="440" fill="url(#district)" />
             <path
-              d="M-20 64L106 23L143 138L16 178ZM476 330L610 286L658 435L528 465Z"
-              fill="#b4dbb3"
-              stroke="white"
-              stroke-width="7"
+              d="M450 -40L389 163 308 247 385 480H800V-40Z"
+              fill="url(#east)"
             />
+            <g fill="#c4e6bc" stroke="white" stroke-width="5">
+              <path d="M-20 68L90 24 132 125 -16 185Z" />
+              <path d="M569 280L733 336 695 454H510Z" />
+              <path d="M178 9L300 -40 331 38 207 88Z" />
+              <path d="M677 196L723 210 703 263 658 249Z" />
+            </g>
             <path
-              d="M-10 101L120 61M60 42L96 154M489 365L625 321M538 309L582 445"
-              stroke="#e5f0d4"
-              stroke-width="5"
-            />
-            <path
-              d="M215 -40Q340 80 273 184T328 319T377 500"
+              d="M-10 104Q98 74 93 148M48 44L83 150M531 380Q672 399 716 336M599 286Q593 362 699 408"
+              stroke="#f6fae6"
               fill="none"
-              stroke="#f8fcfc"
-              stroke-width="53"
+              stroke-width="4"
             />
-            <path
-              d="M215 -40Q340 80 273 184T328 319T377 500"
-              fill="none"
-              stroke="#a9d9ed"
-              stroke-width="44"
-            />
-            <use
-              href="#streets"
-              fill="none"
-              stroke="#d7dcd5"
-              stroke-width="16"
-            />
-            <use href="#streets" fill="none" stroke="white" stroke-width="13" />
+            <use href="#tree" x="66" y="76" />
+            <use href="#tree" x="90" y="65" />
+            <use href="#tree" x="103" y="105" />
+            <use href="#tree" x="581" y="311" />
+            <use href="#tree" x="600" y="320" />
+            <use href="#tree" x="674" y="338" />
+            <use href="#tree" x="631" y="391" />
+            <use href="#tree" x="578" y="403" />
+            <use href="#tree" x="270" y="34" />
+            <g fill="none">
+              <use href="#water" stroke="#c5e7ce" stroke-width="83" />
+              <use href="#water" stroke="#9ed8ef" stroke-width="65" />
+              <use href="#roads" stroke="#dddcd4" stroke-width="16" />
+              <use href="#roads" stroke="#fff" stroke-width="13" />
+              <use href="#route" stroke="#d2cec3" stroke-width="19" />
+              <use href="#route" stroke="white" stroke-width="16" />
+            </g>
             <g
-              fill="#697669"
-              font-size="14"
-              font-weight="600"
               text-anchor="middle"
+              fill="#858782"
+              font-size="13"
+              font-weight="600"
             >
-              <text x="76" y="116">City Park</text>
-              <text x="559" y="379">Gardens</text>
-              <text transform="translate(163 143) rotate(-18)">
-                Market Road
-              </text>
-              <text transform="translate(405 318) rotate(-18)">Lake Road</text>
+              <text transform="translate(221 90) rotate(-22)">Market Road</text>
+              <text transform="translate(456 296) rotate(-20)">Canal Road</text>
+              <text transform="translate(631 213) rotate(18)">Hill Road</text>
+              <text x="622" y="366" fill="#49815d">City Gardens</text>
+              <text x="197" y="163" class="area">Bandra</text>
+              <text x="519" y="381" class="area">Kurla</text>
             </g>
             <use
               href="#route"
+              stroke="#ff553d"
+              stroke-width="7"
               fill="none"
-              stroke="white"
-              stroke-width="13"
-              stroke-linejoin="round"
-            />
-            <use
-              href="#route"
-              fill="none"
-              stroke="#e84437"
-              stroke-width="6"
-              stroke-linejoin="round"
               stroke-linecap="round"
-              stroke-dasharray="8 10"
             />
             <path
               id="progress"
               fill="none"
-              stroke="#e84437"
+              stroke="#bc2616"
               stroke-width="7"
-              stroke-linejoin="round"
+              stroke-linecap="round"
             />
-            <g transform="translate(128 316)">
-              <circle r="22" fill="#eb4234" stroke="white" stroke-width="4" />
-              <path
-                d="M-10 -3L-7 -10H7L10 -3Q8 3 4 0Q0 4 -4 0Q-8 3 -10 -3M-8 2V10H8V2H2V9H-2V2"
-                fill="white"
-              />
+            <g class="marker" transform="translate(173 300)">
+              <circle r="22" fill="#f33c24" stroke="#fff" stroke-width="4" />
+              <svg x="-11" y="-11" width="22" height="22" class="map-icon">
+                <use href="#food" />
+              </svg>
               <rect
-                x="-73"
-                y="30"
-                width="146"
-                height="32"
-                rx="9"
+                x="-71"
+                y="31"
+                width="142"
+                height="31"
+                rx="10"
                 fill="white"
               />
-              <text y="51">Tomato Kitchen</text>
+              <text y="52">Tomato Kitchen</text>
             </g>
-            <g transform="translate(526 86)">
-              <circle r="22" fill="#183e37" stroke="white" stroke-width="4" />
+            <g class="marker" transform="translate(594 91)">
+              <circle r="22" fill="#1b2d36" stroke="#fff" stroke-width="4" />
               <path d="M-11 0L0 -10L11 0H8V9H2V2H-2V9H-8V0" fill="white" />
               <rect
-                x="-39"
-                y="-63"
-                width="78"
+                x="-36"
+                y="30"
+                width="72"
                 height="32"
-                rx="9"
+                rx="10"
                 fill="white"
               />
-              <text y="-42">Home</text>
+              <text x="0" y="51">Home</text>
             </g>
             <g id="rider" visibility="hidden">
-              <circle r="26" fill="white" stroke="#1b3935" stroke-width="3" />
-              <g stroke="#1b3935" stroke-width="3" fill="none">
-                <circle cx="-11" cy="7" r="5" />
-                <circle cx="11" cy="7" r="5" />
-                <path d="M-11 7L-5 -4L3 7H-11M-5 -4H7L11 7M7 -4L5 -10H0" />
-              </g>
-              <rect
-                x="-16"
-                y="-12"
-                width="12"
-                height="10"
-                rx="2"
-                fill="#eb4234"
-              />
+              <circle r="32" fill="#f33c24" opacity=".21" />
+              <circle r="22" fill="white" stroke="#f33c24" stroke-width="3" />
+              <svg
+                x="-14"
+                y="-14"
+                width="28"
+                height="28"
+                class="map-icon"
+                stroke="#19252a"
+              >
+                <use href="#bike" />
+              </svg>
             </g>
           </svg>
           <div class="tag" id="connection">Route preview</div>
-        </section>
-        <section class="panel">
-          <div class="row">
-            <strong>Tomato Kitchen</strong><span>₹349</span>
+          <div class="location">
+            <svg class="icon"><use href="#pin" /></svg>Mumbai, IN
           </div>
-          <p id="reference">Demo order · Mumbai</p>
-          <div class="eta" aria-live="polite">
-            <p>Estimated arrival</p>
-            <h2 id="eta">Awaiting pickup</h2>
+        </div>
+        <aside>
+          <div class="order">
+            <span class="shop"
+              ><svg class="icon"><use href="#food" /></svg
+            ></span>
+            <div>
+              <h2>Tomato Kitchen</h2>
+              <p id="reference">Demo order</p>
+            </div>
+            <strong>₹349</strong>
+          </div>
+          <div class="status" aria-live="polite">
+            <h2 id="eta">Ready to start</h2>
+            <p id="caption">Start the demo to track your delivery.</p>
           </div>
           <ol id="steps">
             <li>Order placed</li>
-            <li>Preparing your food</li>
+            <li>Preparing food</li>
             <li>Ready for pickup</li>
             <li>Out for delivery</li>
             <li>Delivered</li>
           </ol>
-        </section>
-      </div>
-      <section class="support">
-        <div class="questions">
-          <h3>Order support</h3>
-          <button disabled>Where is my order?</button
-          ><button disabled>Why is it late?</button>
-        </div>
-        <form id="ask">
-          <input
-            id="question"
-            aria-label="Ask about this order"
-            placeholder="Ask about your delivery or a delay"
-            maxlength="200"
-            required
-            disabled
-          />
-          <button disabled>Ask support</button>
-        </form>
-        <p id="answer" role="status">
-          Start a delivery to ask about this order.
-        </p>
-        <p id="source"></p>
+        </aside>
       </section>
-      <section id="dispatch" class="support">
-        <div class="row">
-          <h2>Dispatch</h2>
-          <span id="queue">Waiting for an order</span>
-        </div>
-        <p id="decision" role="status">
-          Start a delivery to compare rider distances and watch a slot get
-          reserved.
-        </p>
-        <div class="ops">
-          <div>
-            <h3>Riders at dispatch</h3>
+      <div class="lower">
+        <section class="console" id="dispatch">
+          <div class="tabs" role="group" aria-label="Delivery details">
+            <button data-tab="riders" aria-pressed="true">Dispatch</button>
+            <button data-tab="checks" aria-pressed="false">
+              API checks <span id="count"></span>
+            </button>
+            <button data-tab="raw" aria-pressed="false">Event stream</button>
+          </div>
+          <div id="riders" class="pane">
+            <div class="between">
+              <h2>Rider selection</h2>
+              <span id="queue">Preview</span>
+            </div>
+            <p id="decision" role="status">
+              The closest available rider gets the first offer.
+            </p>
             <table>
               <thead>
                 <tr>
@@ -270,53 +291,77 @@
                   <th>Offer</th>
                 </tr>
               </thead>
-              <tbody id="candidates">
-                <tr>
-                  <td colspan="4">Distances are measured from the kitchen.</td>
-                </tr>
-              </tbody>
+              <tbody id="candidates"></tbody>
             </table>
-            <p id="radius">Pending offers count toward capacity.</p>
+            <p id="radius"></p>
           </div>
-          <div>
-            <h3>API checks</h3>
+          <div class="pane" id="checks" hidden>
+            <h2>API checks</h2>
+            <p>Each check runs against this demo order.</p>
             <dl>
               <div>
-                <dt>Two checkout requests</dt>
-                <dd id="checkout">Waiting</dd>
+                <dt>Duplicate checkout</dt>
+                <dd id="checkout">—</dd>
               </div>
               <div>
                 <dt>Customer tries to accept</dt>
-                <dd id="role">Waiting</dd>
+                <dd id="role">—</dd>
               </div>
               <div>
-                <dt>Unpaid acceptance</dt>
-                <dd id="unpaid">Waiting</dd>
+                <dt>Acceptance before payment</dt>
+                <dd id="unpaid">—</dd>
               </div>
               <div>
                 <dt>Signed payment</dt>
-                <dd id="payment">Waiting</dd>
+                <dd id="payment">—</dd>
               </div>
               <div>
-                <dt>Replayed payment</dt>
-                <dd id="replay">Waiting</dd>
+                <dt>Payment replay</dt>
+                <dd id="replay">—</dd>
               </div>
               <div id="lateRow" hidden>
                 <dt>Late acceptance</dt>
-                <dd id="late">Waiting</dd>
+                <dd id="late">—</dd>
               </div>
               <div>
-                <dt>Two rider acceptances</dt>
-                <dd id="accepts">Waiting</dd>
+                <dt>Concurrent acceptances</dt>
+                <dd id="accepts">—</dd>
               </div>
             </dl>
           </div>
-        </div>
-        <details>
-          <summary>Latest tracking event (SSE)</summary>
-          <pre id="event">No events yet.</pre>
-        </details>
-      </section>
+          <div class="pane" id="raw" hidden>
+            <h2>Latest SSE event</h2>
+            <pre id="event">Start a delivery to receive updates.</pre>
+          </div>
+        </section>
+        <section id="support">
+          <h2>
+            <svg class="icon"><use href="#chat" /></svg>Order support
+          </h2>
+          <p id="answer" role="status">
+            Start a delivery to ask about your order.
+          </p>
+          <p id="source"></p>
+          <div class="questions">
+            <button disabled>Where is my order?</button
+            ><button disabled>Why is it late?</button>
+          </div>
+          <form id="ask">
+            <input
+              id="question"
+              aria-label="Ask about this order"
+              placeholder="Ask about your delivery…"
+              maxlength="200"
+              required
+              disabled
+            /><button aria-label="Send question" disabled>
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M12 20V4m-7 7 7-7 7 7" />
+              </svg>
+            </button>
+          </form>
+        </section>
+      </div>
     </main>
   </body>
 </html>

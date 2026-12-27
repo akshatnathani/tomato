@@ -14,11 +14,33 @@ test("demo serves assets, streams a complete private delivery and answers suppor
   t.after(app.close);
   const request = inProcess(app.server);
   const base = "http://test";
-  for (const path of ["/", "/app.js", "/style.css"]) {
-    const res = await request(base + path);
-    assert.equal(res.status, 200);
-    assert.ok((await res.text()).length > 100);
+  const page = await request(base + "/");
+  assert.equal(page.headers.get("cache-control"), "no-store");
+  const html = await page.text();
+  for (const [name, ext] of [
+    ["app", "js"],
+    ["style", "css"],
+  ]) {
+    const path = html.match(
+      new RegExp("/" + name + "[.][a-f0-9]{16}[.]" + ext),
+    )?.[0];
+    assert.ok(path, "Missing versioned " + name);
+    const asset = await request(base + path);
+    assert.equal(asset.status, 200);
+    const source = await asset.text();
+    assert.equal(
+      source,
+      await (await request(base + "/" + name + "." + ext)).text(),
+    );
+    if (ext === "js") {
+      for (const [, id] of source.matchAll(/(?:el|result)\(\s*"([\w-]+)"/g)) {
+        assert.ok(html.includes('id="' + id + '"'), "Missing element " + id);
+      }
+    }
   }
+  const preview = await (await request(base + "/demo/preview")).json();
+  assert.equal(preview.radius, 1.25);
+  assert.equal(preview.riders.length, 3);
   const res = await request(base + "/demo", { method: "POST", body: "{}" });
   assert.equal(res.status, 201);
   const { order, key } = await res.json();
@@ -37,6 +59,10 @@ test("demo serves assets, streams a complete private delivery and answers suppor
   assert.ok(updates.some((o) => o.rider_location && o.eta_seconds > 0));
   const pending = updates.find((o) => o.dispatch.offer === "pending").dispatch;
   assert.equal(pending.radius, 1.25);
+  assert.deepEqual(
+    pending.riders.map((r) => r.meters),
+    preview.riders.map((r) => r.meters),
+  );
   assert.equal(pending.queued, true);
   const nearest = pending.riders.find((r) => r.selected);
   assert.equal(
